@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LaunchGate — CI/CD for AI agents</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><h1>🚀 LaunchGate</h1><p>CI/CD for AI agents. Simulate tricky users, evaluate hallucination &amp; policy breaks, and gate the deploy — <b>PASS</b> or <b>FAIL</b> — before real users do.</p>
+<p id="status" class="muted"></p></header>
+<section class="panel controls">
+  <label>Target agent <select id="agent"></select></label>
+  <label>Variant <select id="variant"><option value="vulnerable">Vulnerable (pre-fix)</option><option value="guarded">Guarded (post-fix)</option></select></label>
+  <button id="run">▶ Run gate</button>
+  <button id="compare" class="accent">🔧 Fix &amp; re-run (before → after)</button>
+</section>
+<section id="verdict" class="panel hidden"></section>
+<section id="results" class="panel hidden"><h2>Scenario results</h2><div id="rows"></div></section>
+<footer class="muted">Demo mode runs fully offline with deterministic agents. Set FI_API_KEY/FI_SECRET_KEY for Future AGI traceAI tracing; set MODEL_* to gate a live LLM agent.</footer>
+<script src="app.js"></script></body></html>

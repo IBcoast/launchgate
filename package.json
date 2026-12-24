@@ -1,0 +1,1 @@
+{"name":"launchgate","version":"0.1.0","private":true,"type":"module","description":"CI/CD reliability gate for AI agents","scripts":{"start":"node src/server.js","test":"node --test"},"engines":{"node":">=20"},"dependencies":{"@traceai/fi-core":"^1.4.2"}}
