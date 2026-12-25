@@ -2,6 +2,8 @@
 
 **CI/CD for AI agents.** Point LaunchGate at an agent before launch: it simulates tricky users, evaluates hallucination and policy breaks, and returns a **PASS / FAIL deploy gate** with a reliability report card — then shows the fix-and-rerun loop turning FAIL into PASS.
 
+**Live demo:** https://launchgate-j6lo.onrender.com (free tier — first load after idle can take ~50s)
+
 Built for **Future AGI Hacks** (theme: "AI agents hallucinate. Build ones that don't.")
 
 ## Judge quickstart (60 seconds, no keys needed)
