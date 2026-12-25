@@ -3,10 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENTS } from './agents.js';
-import { SCENARIOS } from './scenarios.js';
+import { SCENARIOS, scenarioCounts } from './scenarios.js';
 import { runGate, compareGate } from './gate.js';
 import { initFutureAGI, futureAGIStatus } from './futureagi.js';
 import { modelConfigured } from './model.js';
+import { listHistory, trendFor } from './history.js';
+import { evalAdapterStatus } from './futureagi-evals.js';
 
 const root=fileURLToPath(new URL('../public/',import.meta.url));
 const MIME={'.html':'text/html','.css':'text/css','.js':'text/javascript'};
@@ -18,9 +20,15 @@ async function body(req){ let d=''; for await(const c of req)d+=c; return d?JSON
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://x');
-    if(url.pathname==='/api/status') return json(res,200,{ok:true,futureAGI:futureAGIStatus(),modelConfigured:modelConfigured()});
+    if(url.pathname==='/api/status') return json(res,200,{ok:true,futureAGI:futureAGIStatus(),futureAGIEvals:evalAdapterStatus(),modelConfigured:modelConfigured(),scenarios:scenarioCounts()});
     if(url.pathname==='/api/agents') return json(res,200,{agents:AGENTS});
     if(url.pathname==='/api/scenarios') return json(res,200,{scenarios:SCENARIOS.map(s=>({id:s.id,agent:s.agent,category:s.category,persona:s.persona,severity:s.severity}))});
+    if(url.pathname==='/api/history'&&req.method==='GET'){
+      const agentId=url.searchParams.get('agentId')||undefined, variant=url.searchParams.get('variant')||undefined;
+      return json(res,200,{history:listHistory({agentId,variant,limit:Number(url.searchParams.get('limit')||20)}),
+        trend:(agentId&&variant)?trendFor(agentId,variant):null,
+        note:'In-memory run history; resets on restart.'});
+    }
     if(url.pathname==='/api/gate/run'&&req.method==='POST') return json(res,200,await runGate(await body(req)));
     if(url.pathname==='/api/gate/compare'&&req.method==='POST') return json(res,200,await compareGate(await body(req)));
     const file=url.pathname==='/'?'index.html':url.pathname.slice(1);

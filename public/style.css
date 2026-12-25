@@ -11,3 +11,11 @@ button{cursor:pointer;background:#24304f}button.accent{background:linear-gradien
 .row{border-top:1px solid rgba(255,255,255,.1);padding:12px 0}.badge{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
 .b-pass{background:#064e3b;color:#6ee7b7}.b-fail{background:#4c0519;color:#fda4af}
 .evidence{color:#fda4af;font-size:13px}.resp{color:#c3cbdf;font-size:14px;line-height:1.45}
+.grade{font-size:28px;vertical-align:middle;border:2px solid currentColor;border-radius:12px;padding:2px 14px}
+.delta{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:22px;font-weight:800}
+.delta .arrow{color:#aeb8d4;font-size:16px}
+.hist{padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.reveal{animation:fadein .35s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}
+@media print{body{background:#fff;color:#111}.panel{border-color:#ccc;background:#fff}.no-print,footer{display:none}.muted,.resp{color:#444}.stat{background:#f3f4f6}}

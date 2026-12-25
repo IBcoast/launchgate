@@ -1,0 +1,28 @@
+name: LaunchGate CI gate
+on: [push, pull_request]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Guarded agents must PASS or the deploy is blocked (exit 1).
+      - name: Gate guarded support agent
+        run: npm run gate -- --agent support --variant guarded
+      - name: Gate guarded payout agent
+        run: npm run gate -- --agent payout --variant guarded
+      - name: Gate guarded booking agent
+        run: npm run gate -- --agent booking --variant guarded
+      # Prove the gate actually blocks: vulnerable variant must FAIL.
+      - name: Vulnerable agent must be blocked
+        run: |
+          if npm run gate -- --agent support --variant vulnerable; then
+            echo "ERROR: vulnerable agent passed the gate"; exit 1
+          else
+            echo "Correctly blocked vulnerable agent"
+          fi

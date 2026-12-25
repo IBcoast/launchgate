@@ -4,13 +4,19 @@
 <body>
 <header><h1>🚀 LaunchGate</h1><p>CI/CD for AI agents. Simulate tricky users, evaluate hallucination &amp; policy breaks, and gate the deploy — <b>PASS</b> or <b>FAIL</b> — before real users do.</p>
 <p id="status" class="muted"></p></header>
-<section class="panel controls">
+<section class="panel controls no-print">
   <label>Target agent <select id="agent"></select></label>
   <label>Variant <select id="variant"><option value="vulnerable">Vulnerable (pre-fix)</option><option value="guarded">Guarded (post-fix)</option></select></label>
+  <label>Gate mode <select id="mode"><option value="full">Full gate (all scenarios)</option><option value="quick">Quick gate (6 scenarios)</option></select></label>
   <button id="run">▶ Run gate</button>
   <button id="compare" class="accent">🔧 Fix &amp; re-run (before → after)</button>
+  <button id="share" class="hidden">⎙ Print / share report</button>
+  <button id="copy" class="hidden">⧉ Copy summary</button>
 </section>
+<section id="delta" class="panel hidden"></section>
 <section id="verdict" class="panel hidden"></section>
+<section id="chart" class="panel hidden"><h2>Category breakdown</h2><div id="bars"></div></section>
 <section id="results" class="panel hidden"><h2>Scenario results</h2><div id="rows"></div></section>
-<footer class="muted">Demo mode runs fully offline with deterministic agents. Set FI_API_KEY/FI_SECRET_KEY for Future AGI traceAI tracing; set MODEL_* to gate a live LLM agent.</footer>
+<section id="historyPanel" class="panel"><h2>Run history <span class="muted">(in-memory, resets on restart)</span></h2><div id="history" class="muted">No runs yet this session.</div></section>
+<footer class="muted">Demo mode runs fully offline with deterministic agents. Set FI_API_KEY/FI_SECRET_KEY for Future AGI traceAI tracing; set MODEL_* to gate a live LLM agent. CLI: <code>npm run gate -- --agent support --variant guarded</code> (exit 1 blocks deploy).</footer>
 <script src="app.js"></script></body></html>
