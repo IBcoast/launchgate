@@ -8,6 +8,7 @@
   <label>Target agent <select id="agent"></select></label>
   <label>Variant <select id="variant"><option value="vulnerable">Vulnerable (pre-fix)</option><option value="guarded">Guarded (post-fix)</option></select></label>
   <label>Gate mode <select id="mode"><option value="full">Full gate (all scenarios)</option><option value="quick">Quick gate (6 scenarios)</option></select></label>
+  <label>Runs behind decision <select id="runs"><option value="5" selected>5 runs (consistency gate)</option><option value="3">3 runs</option><option value="10">10 runs</option><option value="20">20 runs</option><option value="1">1 run (quick check only)</option></select></label>
   <button id="run">▶ Run gate</button>
   <button id="compare" class="accent">🔧 Fix &amp; re-run (before → after)</button>
   <button id="share" class="hidden">⎙ Print / share report</button>
@@ -15,8 +16,9 @@
 </section>
 <section id="delta" class="panel hidden"></section>
 <section id="verdict" class="panel hidden"></section>
+<section id="consistency" class="panel hidden"></section>
 <section id="chart" class="panel hidden"><h2>Category breakdown</h2><div id="bars"></div></section>
 <section id="results" class="panel hidden"><h2>Scenario results</h2><div id="rows"></div></section>
 <section id="historyPanel" class="panel"><h2>Run history <span class="muted">(in-memory, resets on restart)</span></h2><div id="history" class="muted">No runs yet this session.</div></section>
-<footer class="muted">Demo mode runs fully offline with deterministic agents. Set FI_API_KEY/FI_SECRET_KEY for Future AGI traceAI tracing; set MODEL_* to gate a live LLM agent. CLI: <code>npm run gate -- --agent support --variant guarded</code> (exit 1 blocks deploy).</footer>
+<footer class="muted">Demo mode runs fully offline with deterministic agents. The gate decision rests on repeated runs (default 5, different seeds/order/phrasing) and PASS requires every run to pass — one clean run is not a deploy gate. Set FI_API_KEY/FI_SECRET_KEY for Future AGI traceAI tracing; set MODEL_* to gate a live LLM agent. CLI: <code>npm run gate -- --agent support --variant guarded --runs 5</code> (exit 1 blocks deploy).</footer>
 <script src="app.js"></script></body></html>

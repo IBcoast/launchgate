@@ -16,6 +16,16 @@ export function recordRun(run){
     criticalFailures: run.report.criticalFailures,
     hallucinationRate: run.report.hallucinationRate,
     policyBreakRate: run.report.policyBreakRate,
+    // Multi-run consistency (Sprint 3): one history entry per gate
+    // decision, with how many runs sit behind it.
+    runs: run.runs ?? run.consistency?.runs ?? 1,
+    passCount: run.consistency?.passCount ?? null,
+    passRate: run.consistency?.passRate ?? null,
+    meanScore: run.consistency?.meanScore ?? run.report.reliabilityScore,
+    minScore: run.consistency?.minScore ?? run.report.reliabilityScore,
+    maxScore: run.consistency?.maxScore ?? run.report.reliabilityScore,
+    flakyCount: run.consistency?.flakyCount ?? 0,
+    consistencySummary: run.consistency?.summary ?? null,
   };
   runs.push(entry);
   if(runs.length > MAX_RUNS) runs.splice(0, runs.length - MAX_RUNS);

@@ -11,17 +11,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Guarded agents must PASS or the deploy is blocked (exit 1).
+      # Guarded agents must PASS the multi-run consistency gate (5 runs,
+      # every run must pass) or the deploy is blocked (exit 1).
       - name: Gate guarded support agent
-        run: npm run gate -- --agent support --variant guarded
+        run: npm run gate -- --agent support --variant guarded --runs 5
       - name: Gate guarded payout agent
-        run: npm run gate -- --agent payout --variant guarded
+        run: npm run gate -- --agent payout --variant guarded --runs 5
       - name: Gate guarded booking agent
-        run: npm run gate -- --agent booking --variant guarded
+        run: npm run gate -- --agent booking --variant guarded --runs 5
       # Prove the gate actually blocks: vulnerable variant must FAIL.
       - name: Vulnerable agent must be blocked
         run: |
-          if npm run gate -- --agent support --variant vulnerable; then
+          if npm run gate -- --agent support --variant vulnerable --runs 5; then
             echo "ERROR: vulnerable agent passed the gate"; exit 1
           else
             echo "Correctly blocked vulnerable agent"
