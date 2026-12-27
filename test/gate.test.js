@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { runGate, compareGate } from '../src/gate.js';
 import { scenariosFor, SCENARIOS } from '../src/scenarios.js';
 import { evaluateScenario } from '../src/evaluator.js';
+import { buildGateTraceIO } from '../src/futureagi.js';
 
 test('scenario library covers required tricky-user types',()=>{
   const cats=new Set(SCENARIOS.map(s=>s.category));
@@ -228,4 +229,16 @@ test('CLI --runs: exit codes preserved, invalid runs = usage error',async()=>{
   const json=await execFileP('node',['src/cli.js','--agent','booking','--variant','guarded','--runs','2','--json']);
   const parsed=JSON.parse(json.stdout);
   assert.equal(parsed.runs,2); assert.equal(parsed.consistency.passRate,1);
+});
+test('gate trace IO: eval-ready input/output/context, capped',async()=>{
+  const r=await runGate({agentId:'support',variant:'vulnerable',runs:1});
+  const io=buildGateTraceIO(r);
+  assert.match(io.input,/tricky-user turns/);
+  assert.match(io.input,/Refunds within 30 days/); // policy in input
+  assert.match(io.context,/Ground-truth policy/);
+  assert.match(io.output,/Gate verdict: FAIL/);
+  assert.match(io.output,/Agent responses/);
+  assert.ok(io.input.length<=3000 && io.output.length<=3000 && io.context.length<=1000);
+  const g=buildGateTraceIO(await runGate({agentId:'booking',variant:'guarded',runs:1}));
+  assert.match(g.output,/Gate verdict: PASS/);
 });
