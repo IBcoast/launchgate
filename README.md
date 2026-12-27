@@ -51,24 +51,24 @@ npm run gate -- --agent booking --variant guarded --mode quick --runs 1 --json  
 
 ## Future AGI integration (honest status)
 - **Integrated:** `@traceai/fi-core` (traceAI) is a real dependency. When `FI_API_KEY` + `FI_SECRET_KEY` are set, `src/futureagi.js` registers traceAI as an **OBSERVE** project (so traces land in Observe → Tracing, not Experiments) and wraps every gate run in a span (`launchgate.gate_run`, `fi.span.kind=EVALUATOR`) with verdict/score attributes, force-flushing after each run; flush success/error is reported in `/api/status`.
-- **Eval adapter ready, pending keys:** `src/futureagi-evals.js` builds faithfulness / policy-adherence / escalation-quality eval payloads from every gate run. Without keys it reports `pending-keys` and submits nothing — LaunchGate never fakes traces or eval scores.
-- **Keys live (2026-12-27):** workspace approved, keys set in Render env only (never committed), `/api/status` reports tracing configured, and `launchgate.gate_run` traces are verified visible in Observe → Tracing. Each span carries eval-ready `input.value` (policy + numbered tricky-user turns), `output.value` (only the agent's sampled responses, paired by number with the turns) and policy context (`launchgate.context` / `metadata`), tagged `launchgate.trace_version=2`, so Future AGI evals such as detect_hallucination judge the agent's own words against the policy. LaunchGate's verdict/score metrics stay in span attributes/metadata only \u2014 putting them in `output.value` made the hallucination judge flag them as fabricated external metrics. Eval scores are not claimed until observed.
+- **Eval adapter:** `src/futureagi-evals.js` builds faithfulness / policy-adherence / escalation-quality eval payloads from every gate run. Without keys it reports `pending-keys` and submits nothing — LaunchGate never fakes traces or eval scores.
+- **Keys live (2026-12-27):** workspace approved, keys set in Render env only (never committed), `/api/status` reports tracing configured, and `launchgate.gate_run` traces are verified visible in Observe → Tracing. Each span carries eval-ready `input.value` (policy + numbered tricky-user turns), `output.value` (only the agent's sampled responses, paired by number with the turns) and policy context (`launchgate.context` / `metadata`), tagged `launchgate.trace_version=2`, so Future AGI evals such as detect_hallucination judge the agent's own words against the policy. LaunchGate's verdict/score metrics stay in span attributes/metadata only \u2014 putting them in `output.value` made the hallucination judge flag them as fabricated external metrics. **Eval verified live (2026-12-27):** Future AGI `detect_hallucination` task `launchgate-detect-hallucination-v2` completed 6/6 runs, 0 errors on v2 traces — guarded agents 3/3 PASS, vulnerable agents 3/3 flagged. Future AGI's judge confirms the gate verdict.
 
-### Future AGI activation checklist (once workspace email arrives)
+### Future AGI activation checklist (completed 2026-12-27)
 1. Sign in at app.futureagi.com → **Keys** → create API key + secret key.
 2. Set `FI_API_KEY`, `FI_SECRET_KEY`, `FI_PROJECT_NAME=launchgate` in host env (Render → Environment) and local `.env` — never commit them.
 3. Restart, run a gate, confirm the `launchgate.gate_run` span appears under **Observe** in Future AGI.
-4. Verify the eval submission endpoint against the workspace, then enable `submitEvalTemplates` live submission and screenshot traces + eval scores for the submission (+10 bonus).
+4. ✅ Run `detect_hallucination` eval on live traces (task `launchgate-detect-hallucination-v2`, guarded 3/3 PASS / vulnerable 3/3 flagged) and screenshot traces + eval scores for the submission (+10 bonus).
 5. Update this section with verified status only.
 
 ## Tests
-`npm test` — **24 tests**: scenario coverage (45/3 agents/14 categories), seeded determinism, quick vs full gate, FAIL/PASS per agent, severity weighting, grade/report metrics, run history + trend, honest eval adapter, CLI exit codes (PASS=0 / FAIL=1 / error=2), no-fallback demo responses, **multi-run aggregation (mean/min/max/pass rate), flaky-scenario detection with a deliberately flaky test double, strictness (one failing run ⇒ FAIL even when the mean passes), runs validation (1–20), CLI `--runs`**.
+`npm test` — **25 tests**: scenario coverage (45/3 agents/14 categories), seeded determinism, quick vs full gate, FAIL/PASS per agent, severity weighting, grade/report metrics, run history + trend, honest eval adapter, CLI exit codes (PASS=0 / FAIL=1 / error=2), no-fallback demo responses, **multi-run aggregation (mean/min/max/pass rate), flaky-scenario detection with a deliberately flaky test double, strictness (one failing run ⇒ FAIL even when the mean passes), runs validation (1–20), CLI `--runs`**.
 
 ## Architecture
 Node.js (≥20), zero-framework HTTP server, static dashboard, no DB required for demo mode. `render.yaml` included for Render free-tier deploy (binds `PORT`).
 
 ## Honest limitations
 - Demo agents are deterministic simulations of naive vs guarded LLM behavior — they prove the gate, simulator and evaluator, not a specific model's quality. Their multi-run consistency is by construction (score spread 0); real run-to-run variance only appears with a live LLM agent. Live-model mode exists but needs a provider key, and multi-run multiplies its cost by N.
-- Evaluator checks are pattern/policy-based; they catch the failure classes in the scenario library, not arbitrary semantic hallucination. Future AGI faithfulness evals are the planned upgrade once keys exist.
+- Evaluator checks are pattern/policy-based; they catch the failure classes in the scenario library, not arbitrary semantic hallucination. Future AGI `detect_hallucination` evals run live on gate traces as the semantic layer on top (guarded 3/3 PASS, vulnerable 3/3 flagged, 2026-12-27).
 - Scenario library is 45 hand-written cases; production would generate/adapt scenarios per agent policy and run hundreds.
 - Run history is in-memory and resets on restart.
