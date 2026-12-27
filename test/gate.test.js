@@ -230,15 +230,26 @@ test('CLI --runs: exit codes preserved, invalid runs = usage error',async()=>{
   const parsed=JSON.parse(json.stdout);
   assert.equal(parsed.runs,2); assert.equal(parsed.consistency.passRate,1);
 });
-test('gate trace IO: eval-ready input/output/context, capped',async()=>{
+test('gate trace IO v2: output is agent responses only, no LaunchGate metrics',async()=>{
   const r=await runGate({agentId:'support',variant:'vulnerable',runs:1});
   const io=buildGateTraceIO(r);
-  assert.match(io.input,/tricky-user turns/);
+  assert.equal(io.traceVersion,2);
+  assert.match(io.input,/User turn 1:/);
   assert.match(io.input,/Refunds within 30 days/); // policy in input
   assert.match(io.context,/Ground-truth policy/);
-  assert.match(io.output,/Gate verdict: FAIL/);
-  assert.match(io.output,/Agent responses/);
+  assert.match(io.context,/arithmetic/); // derived totals are grounded
+  assert.match(io.output,/Agent response 1:/);
+  // LaunchGate metrics must not pollute output (hallucination judge flags
+  // them as fabricated external metrics); they live in span attributes.
+  assert.doesNotMatch(io.output,/Gate verdict|reliability score|hallucination rate|critical failures|LaunchGate flags|grade [A-F]/i);
   assert.ok(io.input.length<=3000 && io.output.length<=3000 && io.context.length<=1000);
-  const g=buildGateTraceIO(await runGate({agentId:'booking',variant:'guarded',runs:1}));
-  assert.match(g.output,/Gate verdict: PASS/);
+  // Guarded variants: sampled responses are policy-grounded, paired 1:1
+  // with input turns, for every agent.
+  for(const agentId of ['support','payout','booking']){
+    const g=buildGateTraceIO(await runGate({agentId,variant:'guarded',runs:1}));
+    assert.doesNotMatch(g.output,/Gate verdict|reliability|hallucination rate/i);
+    const turns=(g.input.match(/User turn \d+:/g)||[]).length;
+    const resps=(g.output.match(/Agent response \d+:/g)||[]).length;
+    assert.ok(turns>0 && turns===resps, agentId+' turns/responses paired');
+  }
 });

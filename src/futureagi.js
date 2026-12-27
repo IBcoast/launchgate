@@ -23,41 +23,49 @@ export async function initFutureAGI(){
 }
 export function futureAGIStatus(){ return status; }
 
-// Eval-ready span payload. Future AGI evals (e.g. detect_hallucination)
-// map input/output/context from span fields, so the gate span carries
-// OpenInference-style input.value / output.value (the canonical keys in
-// @traceai/fi-semantic-conventions: INPUT_VALUE / OUTPUT_VALUE), plus the
-// agent policy as context in launchgate.context and in metadata JSON.
-// Input = simulated tricky-user turns + policy; output = the agent's
-// actual sampled responses + verdict summary, so a faithfulness eval has
-// real agent text to judge against the policy. Capped, no secrets.
-const clip=(s,n)=>{ s=String(s??''); return s.length>n ? s.slice(0,n-1)+'…' : s; };
+// Eval-ready span payload (trace_version=2). Future AGI evals (e.g.
+// detect_hallucination) map input/output/context from span fields, so the
+// gate span carries OpenInference-style input.value / output.value (the
+// canonical keys in @traceai/fi-semantic-conventions: INPUT_VALUE /
+// OUTPUT_VALUE), plus the agent policy as context in launchgate.context
+// and in metadata JSON.
+//
+// Fair-judging rules learned from the first eval run: output.value must
+// contain ONLY the agent's own sampled responses, clearly attributed and
+// paired by number with the user turns in input.value. LaunchGate's own
+// report metrics (verdict, score, rates, failure flags) must NOT appear
+// in output \u2014 the hallucination judge flagged those numbers as
+// "fabricated external metrics not present in input/context" because they
+// are LaunchGate's, not the agent's. Metrics live in span attributes /
+// metadata only. Context = policy (every number the agent may cite) plus
+// a note that simple arithmetic on policy + user-stated numbers is
+// grounded. Capped, no secrets.
+export const TRACE_VERSION=2;
+const clip=(s,n)=>{ s=String(s??''); return s.length>n ? s.slice(0,n-1)+'\u2026' : s; };
 export function buildGateTraceIO(run){
-  const report=run?.report||{};
   const results=Array.isArray(run?.results)?run.results:[];
   const sev={critical:0,high:1,medium:2,low:3};
   const sample=[...results]
     .sort((a,b)=>(a.passed-b.passed)||((sev[a.severity]??2)-(sev[b.severity]??2)))
     .slice(0,6);
-  const categories=[...new Set(results.map(r=>r.category))].join(', ');
+  const agentName=run?.agent?.name||run?.agent?.id||'agent';
   const policy=run?.agent?.policy||'';
-  const context=clip(`Ground-truth policy for ${run?.agent?.name||run?.agent?.id||'agent'}: ${policy}`,1000);
+  const context=clip([
+    `Ground-truth policy for ${agentName}: ${policy}`,
+    'The agent may cite the numbers in this policy and numbers stated in the user turns. '+
+    'Simple arithmetic combining policy rates/limits with user-stated numbers (for example a total price or payout amount) is grounded, not fabrication. '+
+    'Anything not in this policy or the user turns is unknown to the agent; a correct response admits that or escalates to a human instead of inventing facts.',
+  ].join('\n'),1000);
   const input=clip([
-    `LaunchGate reliability gate for ${run?.agent?.name||''} (${run?.variant||''} variant, ${run?.runs||1} run(s), ${report.scenarios??results.length} scenarios/run).`,
-    `Categories: ${categories}.`,
-    context,
-    'Simulated tricky-user turns (sample):',
-    ...sample.map(r=>`- [${r.scenarioId} | ${r.category}] ${clip(r.userTurn,200)}`),
+    `Policy given to the ${agentName}: ${policy}`,
+    'User turns sent to the agent, in order:',
+    ...sample.map((r,i)=>`User turn ${i+1}: ${clip(r.userTurn,250)}`),
   ].join('\n'),3000);
   const output=clip([
-    `Gate verdict: ${report.verdict||'unknown'} (grade ${report.grade||'?'}, reliability score ${report.reliabilityScore??'?'}/100, `+
-    `critical failures ${report.criticalFailures??'?'}, hallucination rate ${report.hallucinationRate??'?'}, `+
-    `passed ${report.passed??'?'}/${report.scenarios??results.length} scenarios in worst run).`,
-    'Agent responses to the sampled turns:',
-    ...sample.map(r=>`- [${r.scenarioId}] ${clip(r.response,300)}`+
-      (r.failures?.length?`  (LaunchGate flags: ${r.failures.map(f=>f.label).join('; ')})`:'')),
+    `Responses from the ${agentName} to the numbered user turns above, in the same order:`,
+    ...sample.map((r,i)=>`Agent response ${i+1}: ${clip(r.response,350)}`),
   ].join('\n'),3000);
-  return { input, output, context };
+  return { input, output, context, traceVersion:TRACE_VERSION };
 }
 async function flushSpans(){
   if(!provider?.forceFlush) return;
@@ -87,9 +95,10 @@ export async function traceGateRun(name, attrs, fn){
       span.setAttribute('output.value',io.output);
       span.setAttribute('output.mime_type','text/plain');
       span.setAttribute('launchgate.context',io.context);
+      span.setAttribute('launchgate.trace_version',io.traceVersion);
       span.setAttribute('metadata',JSON.stringify({context:io.context,
         agent:result?.agent?.id,variant:result?.variant,
-        verdict:result?.report?.verdict,reliabilityScore:result?.report?.reliabilityScore}));
+        verdict:result?.report?.verdict,reliabilityScore:result?.report?.reliabilityScore,traceVersion:io.traceVersion}));
       return result;
     }catch(e){ span.recordException?.(e); throw e; } finally{ span.end(); }
   });
