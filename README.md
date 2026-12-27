@@ -50,9 +50,9 @@ npm run gate -- --agent booking --variant guarded --mode quick --runs 1 --json  
 - **Dashboard**: runs selector (default 5), consistency panel (per-run scores, flaky scenarios, pass rate), verdict banner ("PASS across 5/5 runs" / "FAIL — passed 3/5 runs"), category breakdown chart (inline SVG), prominent before→after delta, streaming scenario results, run history, print/share-friendly report + copyable summary.
 
 ## Future AGI integration (honest status)
-- **Integrated:** `@traceai/fi-core` (traceAI) is a real dependency. When `FI_API_KEY` + `FI_SECRET_KEY` are set, `src/futureagi.js` registers traceAI and wraps every gate run in a span (`launchgate.gate_run`) with verdict/score attributes, exporting to Future AGI.
+- **Integrated:** `@traceai/fi-core` (traceAI) is a real dependency. When `FI_API_KEY` + `FI_SECRET_KEY` are set, `src/futureagi.js` registers traceAI as an **OBSERVE** project (so traces land in Observe → Tracing, not Experiments) and wraps every gate run in a span (`launchgate.gate_run`, `fi.span.kind=EVALUATOR`) with verdict/score attributes, force-flushing after each run; flush success/error is reported in `/api/status`.
 - **Eval adapter ready, pending keys:** `src/futureagi-evals.js` builds faithfulness / policy-adherence / escalation-quality eval payloads from every gate run. Without keys it reports `pending-keys` and submits nothing — LaunchGate never fakes traces or eval scores.
-- **Not yet verified live:** Future AGI workspace access is fast-tracked/waitlisted; no API keys exist yet, so traces/evals have not been observed in the Future AGI dashboard.
+- **Keys live (2026-12-27):** workspace approved, keys set in Render env only (never committed), `/api/status` reports tracing configured. Trace visibility in the dashboard is being verified after the OBSERVE fix; eval scores are not claimed until observed.
 
 ### Future AGI activation checklist (once workspace email arrives)
 1. Sign in at app.futureagi.com → **Keys** → create API key + secret key.
