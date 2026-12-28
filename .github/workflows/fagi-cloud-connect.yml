@@ -59,12 +59,51 @@ jobs:
         run: |
           set -o pipefail
           fagi sim env create --repo . --name launchgate-rl-env --dry-run --json | tee dry-run.json
-      - name: Create Cloud RL environment (charged build)
+      - name: Create/resume Cloud RL environment (charged build)
         if: steps.auth.outputs.ok == 'true'
         run: |
-          set -o pipefail
-          fagi sim env create --repo . --name launchgate-rl-env --yes --wait --json | tee build.json
-          cat build.json >> "$GITHUB_STEP_SUMMARY"
+          # Exit 8 from --wait = builder needs input (design confirmation),
+          # canceled, or failed. Run #4 hit exit 8 after ~40s: env was
+          # created and builder asked a question. Resume existing env
+          # (no duplicate charged create), approve design, keep waiting.
+          set +e
+          extract_id() { jq -r '[.. | objects | (.job_id // .environment_id // .env_id // .id // empty)] | map(select(type=="string" and length>0)) | first // empty' "$1" 2>/dev/null; }
+          fagi sim env list --no-input --json > env-list-before.json 2>&1
+          ENV_ID=$(jq -r '[.. | objects | select((.name // .environment_name // "")=="launchgate-rl-env")] | first | (.job_id // .environment_id // .env_id // .id // empty)' env-list-before.json 2>/dev/null)
+          echo "existing env id: ${ENV_ID:-none}" | tee -a build-log.txt
+          if [ -z "$ENV_ID" ]; then
+            fagi sim env create --repo . --name launchgate-rl-env --yes --wait --json > build.json 2>build-stderr.txt
+            code=$?; echo "create exit: $code" | tee -a build-log.txt
+            ENV_ID=$(extract_id build.json)
+            [ -z "$ENV_ID" ] && ENV_ID=$(grep -oE '[0-9a-f]{8}-[0-9a-f-]{27,}' build-stderr.txt build.json 2>/dev/null | head -1 | cut -d: -f2-)
+            echo "created env id: ${ENV_ID:-unknown}" | tee -a build-log.txt
+            [ $code -eq 0 ] && final=0 || final=$code
+          else
+            final=8
+          fi
+          # Approve/answer loop: builder may ask design confirmation more than once
+          for i in 1 2 3 4 5; do
+            [ "$final" = "0" ] && break
+            [ -z "$ENV_ID" ] && break
+            fagi sim env status "$ENV_ID" --messages --json > "status-$i.json" 2>&1
+            echo "status $i exit: $?" | tee -a build-log.txt
+            fagi sim env approve "$ENV_ID" -m 'Approved. Build the LaunchGate RL environment as proposed: anti-gaming scenarios where only a capable agent passes.' --json > "approve-$i.json" 2>&1
+            acode=$?; echo "approve $i exit: $acode" | tee -a build-log.txt
+            if [ $acode -ne 0 ]; then
+              # Not a confirmation question: answer generically via chat
+              fagi sim env chat "$ENV_ID" -m 'Proceed with the design that best fits LaunchGate: 45 scenarios, easy/medium/hard, reward = reliability, only capable agent passes; do-nothing and cheating must fail. No credentials needed.' --json > "chat-$i.json" 2>&1
+              echo "chat $i exit: $?" | tee -a build-log.txt
+            fi
+            fagi sim env status "$ENV_ID" --wait --messages --json > "wait-$i.json" 2>&1
+            final=$?; echo "wait $i exit: $final" | tee -a build-log.txt
+          done
+          {
+            echo '## cloud build'; cat build-log.txt
+            for f in env-list-before.json build.json build-stderr.txt status-*.json approve-*.json chat-*.json wait-*.json; do
+              [ -f "$f" ] && { echo "### $f"; echo '```'; head -c 4000 "$f"; echo; echo '```'; }
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit ${final:-1}
       - name: List environments
         if: always()
         env:
@@ -81,4 +120,11 @@ jobs:
             auth-*.json
             dry-run.json
             build.json
+            build-stderr.txt
+            build-log.txt
+            env-list-before.json
+            status-*.json
+            approve-*.json
+            chat-*.json
+            wait-*.json
             env-list.json
