@@ -54,9 +54,9 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
           [ "$ok" = true ]
-      - name: Resume/finish Cloud RL environment (no duplicate create)
+      - name: Create/finish Cloud RL environment v2 (v1 failed terminal)
         if: steps.auth.outputs.ok == 'true'
-        run: python3 scripts/fagi-finish.py
+        run: python3 scripts/fagi-create-v2.py
       - name: List environments
         if: always()
         env:
@@ -71,6 +71,8 @@ jobs:
             auth-diagnostic.txt
             auth-status.json
             auth-*.json
+            dry-run.json
+            create.json
             env-show.json
             env-save.json
             edit-*.json
