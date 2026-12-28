@@ -19,13 +19,25 @@ jobs:
         env:
           FI_API_KEY: ${{ secrets.FI_API_KEY }}
           FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
-        run: fagi auth status --no-input --json
+        id: auth
+        run: |
+          echo "FI_API_KEY length: ${#FI_API_KEY}" | tee auth-diagnostic.txt
+          echo "FI_SECRET_KEY length: ${#FI_SECRET_KEY}" | tee -a auth-diagnostic.txt
+          set +e
+          fagi auth status --no-input --json > auth-status.json 2>&1
+          code=$?
+          echo "auth exit: $code" | tee -a auth-diagnostic.txt
+          cat auth-status.json
+          echo "ok=$([ $code -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          exit $code
       - name: Dry-run preflight
+        if: steps.auth.outputs.ok == 'true'
         env:
           FI_API_KEY: ${{ secrets.FI_API_KEY }}
           FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
         run: fagi sim env create --repo . --name launchgate-rl-env --dry-run --json | tee dry-run.json
       - name: Create Cloud RL environment (charged build)
+        if: steps.auth.outputs.ok == 'true'
         env:
           FI_API_KEY: ${{ secrets.FI_API_KEY }}
           FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
@@ -41,6 +53,8 @@ jobs:
         with:
           name: fagi-cloud-connect-results
           path: |
+            auth-diagnostic.txt
+            auth-status.json
             dry-run.json
             build.json
             env-list.json
