@@ -1,0 +1,46 @@
+# Manual cloud-connect for LaunchGate RL environment track qualification.
+# Uses repo secrets FI_API_KEY + FI_SECRET_KEY (added 2026-12-28).
+# workflow_dispatch only — no auto-trigger. Cloud build is charged against
+# Future AGI credits; dry-run preflight runs first in the same job.
+name: fagi-cloud-connect
+on:
+  workflow_dispatch:
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install fagi CLI
+        run: npm install -g @future-agi/cli
+      - name: Verify credentials (env vars, no login/keychain)
+        env:
+          FI_API_KEY: ${{ secrets.FI_API_KEY }}
+          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
+        run: fagi auth status --no-input --json
+      - name: Dry-run preflight
+        env:
+          FI_API_KEY: ${{ secrets.FI_API_KEY }}
+          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
+        run: fagi sim env create --repo . --name launchgate-rl-env --dry-run --json | tee dry-run.json
+      - name: Create Cloud RL environment (charged build)
+        env:
+          FI_API_KEY: ${{ secrets.FI_API_KEY }}
+          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
+        run: fagi sim env create --repo . --name launchgate-rl-env --yes --wait --json | tee build.json
+      - name: List environments
+        if: always()
+        env:
+          FI_API_KEY: ${{ secrets.FI_API_KEY }}
+          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
+        run: fagi sim env list --no-input --json | tee env-list.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fagi-cloud-connect-results
+          path: |
+            dry-run.json
+            build.json
+            env-list.json
