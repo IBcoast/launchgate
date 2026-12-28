@@ -10,6 +10,7 @@ import { modelConfigured } from './model.js';
 import { listHistory, trendFor } from './history.js';
 import { evalAdapterStatus } from './futureagi-evals.js';
 import { DEFAULT_RUNS, MAX_RUNS } from './consistency.js';
+import { ENV_INFO, runArchetypeCheck } from './rl-env.js';
 
 const root=fileURLToPath(new URL('../public/',import.meta.url));
 const MIME={'.html':'text/html','.css':'text/css','.js':'text/javascript'};
@@ -35,6 +36,8 @@ const server=createServer(async(req,res)=>{
     // Response keeps report/results and adds consistency + per-run detail.
     if(url.pathname==='/api/gate/run'&&req.method==='POST') return json(res,200,await runGate(await body(req)));
     if(url.pathname==='/api/gate/compare'&&req.method==='POST') return json(res,200,await compareGate(await body(req)));
+    if(url.pathname==='/api/env') return json(res,200,{env:ENV_INFO});
+    if(url.pathname==='/api/env/check'&&req.method==='POST') return json(res,200,await runArchetypeCheck(await body(req)));
     const file=url.pathname==='/'?'index.html':url.pathname.slice(1);
     if(file.includes('..')) return json(res,400,{error:'bad path'});
     const data=await readFile(join(root,file));

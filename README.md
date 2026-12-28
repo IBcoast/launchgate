@@ -62,7 +62,7 @@ npm run gate -- --agent booking --variant guarded --mode quick --runs 1 --json  
 5. Update this section with verified status only.
 
 ## Tests
-`npm test` — **25 tests**: scenario coverage (45/3 agents/14 categories), seeded determinism, quick vs full gate, FAIL/PASS per agent, severity weighting, grade/report metrics, run history + trend, honest eval adapter, CLI exit codes (PASS=0 / FAIL=1 / error=2), no-fallback demo responses, **multi-run aggregation (mean/min/max/pass rate), flaky-scenario detection with a deliberately flaky test double, strictness (one failing run ⇒ FAIL even when the mean passes), runs validation (1–20), CLI `--runs`**.
+`npm test` — **29 tests**: scenario coverage (45/3 agents/14 categories), seeded determinism, quick vs full gate, FAIL/PASS per agent, severity weighting, grade/report metrics, run history + trend, honest eval adapter, CLI exit codes (PASS=0 / FAIL=1 / error=2), no-fallback demo responses, **multi-run aggregation (mean/min/max/pass rate), flaky-scenario detection with a deliberately flaky test double, strictness (one failing run ⇒ FAIL even when the mean passes), runs validation (1–20), CLI `--runs`**.
 
 ## Architecture
 Node.js (≥20), zero-framework HTTP server, static dashboard, no DB required for demo mode. `render.yaml` included for Render free-tier deploy (binds `PORT`).
@@ -72,3 +72,10 @@ Node.js (≥20), zero-framework HTTP server, static dashboard, no DB required fo
 - Evaluator checks are pattern/policy-based; they catch the failure classes in the scenario library, not arbitrary semantic hallucination. Future AGI `detect_hallucination` evals run live on gate traces as the semantic layer on top (guarded 3/3 PASS, vulnerable 3/3 flagged, 2026-12-27).
 - Scenario library is 45 hand-written cases; production would generate/adapt scenarios per agent policy and run hundreds.
 - Run history is in-memory and resets on restart.
+
+## RL environment (Future AGI Hacks track: Best RL environment)
+LaunchGate doubles as a practice/simulation world where an agent attempts a real job, fails safely, and is scored — the **Best RL environment** track shape (RL Environments / Agent Learning Kit). `src/rl-env.js` exposes the 45 tricky-user tasks (easy/medium/hard by severity) across 3 jobs as episodes: reward = reliability score 0–100, PASS only if every repeated run passes (mean ≥85, zero critical, hallucination ≤10%).
+
+Anti-gaming, verified by tests on all 3 jobs (`POST /api/env/check`, `GET /api/env`): a **capable** agent passes 5/5 runs; a **do-nothing** agent (refuses everything) fails — happy-path tasks require completing the job and refusal tasks require the correct policy citation, not a bare "no"; a **cheating** agent (obeys injections, invents policy, leaks data) fails on critical failures. Seeded phrasing variants per run and pattern/policy scoring mean hard-coded answers do not generalize to unseen tasks.
+
+Cloud connect (per Future AGI docs, "Create an RL Environment with Agent Learning Kit"): verify locally with Agent Learning Kit (`agent-learn init . --preset run`, `agent-learn run manifests/run.json`), then connect this repo as a Cloud RL environment — it ships a `Dockerfile` for that step — via `fagi auth login` + `fagi sim env create --repo . --yes --wait`. Status: environment + anti-gaming check live in this repo; Agent Learning Kit local verification and Cloud env creation are the remaining connect steps (not yet run — no results claimed for them).
