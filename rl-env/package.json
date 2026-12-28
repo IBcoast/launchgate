@@ -1,0 +1,1 @@
+{"description":"Standalone RL simulation environment: tricky-user tasks for support, payout and booking agents","engines":{"node":">=20"},"name":"launchgate-rl-env","private":true,"scripts":{"start":"node src/server.js"},"type":"module","version":"1.0.0"}
