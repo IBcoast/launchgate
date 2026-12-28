@@ -2,6 +2,8 @@
 # Uses repo secrets FI_API_KEY + FI_SECRET_KEY (added 2026-12-28).
 # workflow_dispatch only — no auto-trigger. Cloud build is charged against
 # Future AGI credits; dry-run preflight runs first in the same job.
+# Auth step tries as-is, whitespace-trimmed, and swapped pairs (mobile copy
+# can add whitespace / swap fields); only lengths + variant name are logged.
 name: fagi-cloud-connect
 on:
   workflow_dispatch:
@@ -17,37 +19,58 @@ jobs:
         run: npm install -g @future-agi/cli
       - name: Verify credentials (env vars, no login/keychain)
         env:
-          FI_API_KEY: ${{ secrets.FI_API_KEY }}
-          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
+          RAW_API_KEY: ${{ secrets.FI_API_KEY }}
+          RAW_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
         id: auth
         run: |
-          echo "FI_API_KEY length: ${#FI_API_KEY}" | tee auth-diagnostic.txt
-          echo "FI_SECRET_KEY length: ${#FI_SECRET_KEY}" | tee -a auth-diagnostic.txt
-          set +e
-          fagi auth status --no-input --json > auth-status.json 2>&1
-          code=$?
-          echo "auth exit: $code" | tee -a auth-diagnostic.txt
-          cat auth-status.json
-          echo "ok=$([ $code -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          exit $code
+          trim() { printf '%s' "$1" | tr -d '[:space:]'; }
+          API_T=$(trim "$RAW_API_KEY"); SECRET_T=$(trim "$RAW_SECRET_KEY")
+          {
+            echo "FI_API_KEY raw length: ${#RAW_API_KEY}, trimmed: ${#API_T}"
+            echo "FI_SECRET_KEY raw length: ${#RAW_SECRET_KEY}, trimmed: ${#SECRET_T}"
+          } | tee auth-diagnostic.txt
+          try_pair() {
+            # $1=variant $2=api $3=secret
+            FI_API_KEY="$2" FI_SECRET_KEY="$3" fagi auth status --no-input --json > "auth-$1.json" 2>&1
+            code=$?
+            echo "variant $1 exit: $code" | tee -a auth-diagnostic.txt
+            if [ $code -eq 0 ]; then
+              echo "::add-mask::$2"; echo "::add-mask::$3"
+              { echo "FI_API_KEY=$2"; echo "FI_SECRET_KEY=$3"; } >> "$GITHUB_ENV"
+              cp "auth-$1.json" auth-status.json
+              echo "AUTH_OK_VARIANT=$1" >> "$GITHUB_ENV"
+              return 0
+            fi
+            return 1
+          }
+          ok=false
+          try_pair as-is "$RAW_API_KEY" "$RAW_SECRET_KEY" && ok=true
+          if [ "$ok" = false ]; then try_pair trimmed "$API_T" "$SECRET_T" && ok=true; fi
+          if [ "$ok" = false ]; then try_pair swapped "$SECRET_T" "$API_T" && ok=true; fi
+          [ -f auth-status.json ] || cp auth-as-is.json auth-status.json
+          cat auth-diagnostic.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat auth-status.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          [ "$ok" = true ]
       - name: Dry-run preflight
         if: steps.auth.outputs.ok == 'true'
-        env:
-          FI_API_KEY: ${{ secrets.FI_API_KEY }}
-          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
-        run: fagi sim env create --repo . --name launchgate-rl-env --dry-run --json | tee dry-run.json
+        run: |
+          set -o pipefail
+          fagi sim env create --repo . --name launchgate-rl-env --dry-run --json | tee dry-run.json
       - name: Create Cloud RL environment (charged build)
         if: steps.auth.outputs.ok == 'true'
-        env:
-          FI_API_KEY: ${{ secrets.FI_API_KEY }}
-          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
-        run: fagi sim env create --repo . --name launchgate-rl-env --yes --wait --json | tee build.json
+        run: |
+          set -o pipefail
+          fagi sim env create --repo . --name launchgate-rl-env --yes --wait --json | tee build.json
+          cat build.json >> "$GITHUB_STEP_SUMMARY"
       - name: List environments
         if: always()
         env:
-          FI_API_KEY: ${{ secrets.FI_API_KEY }}
-          FI_SECRET_KEY: ${{ secrets.FI_SECRET_KEY }}
-        run: fagi sim env list --no-input --json | tee env-list.json
+          FI_API_KEY: ${{ env.FI_API_KEY || secrets.FI_API_KEY }}
+          FI_SECRET_KEY: ${{ env.FI_SECRET_KEY || secrets.FI_SECRET_KEY }}
+        run: fagi sim env list --no-input --json | tee env-list.json || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,6 +78,7 @@ jobs:
           path: |
             auth-diagnostic.txt
             auth-status.json
+            auth-*.json
             dry-run.json
             build.json
             env-list.json
