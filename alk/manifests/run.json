@@ -1,0 +1,33 @@
+{
+  "agent": {
+    "content": "The local CLI smoke test passes.",
+    "type": "scripted"
+  },
+  "evaluation": {
+    "agent_report": {
+      "config": {},
+      "threshold": 0.7
+    }
+  },
+  "name": "launchgate_rl_env-run",
+  "required_env": [],
+  "scenario": {
+    "dataset": [
+      {
+        "outcome": "The local CLI smoke test passes.",
+        "persona": {
+          "name": "Kai",
+          "role": "ci-operator"
+        },
+        "situation": "Kai needs a local CLI smoke test to pass before wiring a real agent."
+      }
+    ],
+    "name": "launchgate_rl_env-run"
+  },
+  "simulation": {
+    "engine": "local_text",
+    "max_turns": 1,
+    "min_turns": 1
+  },
+  "version": "agent-learning.run.v1"
+}
