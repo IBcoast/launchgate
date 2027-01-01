@@ -54,7 +54,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
           [ "$ok" = true ]
-      - name: Create/finish Cloud RL environment v3 (minimal rl-env/ subfolder)
+      - name: Create/finish Cloud RL environment v4 (run 9) (minimal rl-env/ subfolder)
         if: steps.auth.outputs.ok == 'true'
         run: python3 scripts/fagi-create-v3.py
       - name: List environments

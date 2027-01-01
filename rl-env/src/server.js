@@ -108,7 +108,7 @@ function runArchetype(name) {
 }
 
 const ENV = {
-  name: 'launchgate-rl-env-v3',
+  name: 'launchgate-rl-env-v4',
   jobs: JOBS, tasks: SCENARIOS.length,
   tiers: { easy: 15, medium: 15, hard: 15 },
   reward: 'reliability 0-100; PASS only if mean >=85 and zero critical failures',

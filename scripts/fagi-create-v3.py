@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create launchgate-rl-env-v3 from the minimal rl-env/ subfolder.
+"""Create launchgate-rl-env-v4 from the minimal rl-env/ subfolder.
 
 v1/v2 (full repo) failed terminal at builder Step 1 understanding_agent.
 Hypothesis: repo complexity / env-var references. rl-env/ is standalone:
@@ -8,7 +8,7 @@ no credential references. Dry-run first, stop immediately on failed.
 """
 import hashlib, json, os, subprocess, sys, time
 
-NAME = "launchgate-rl-env-v3"
+NAME = "launchgate-rl-env-v4"
 REPO = "rl-env"
 SUMMARY = os.environ.get("GITHUB_STEP_SUMMARY")
 LOG = open("build-log.txt", "a")
@@ -147,7 +147,7 @@ def answer(env_id, q, attempt, rnd):
                f"chat-{rnd}.json").returncode
 
 def main():
-    summary(f"## cloud build v3 (minimal `{REPO}/` subfolder; v1/v2 failed understanding_agent)")
+    summary(f"## cloud build v4 (run 9 retry; v3 failed terminal) (minimal `{REPO}/` subfolder; v1/v2 failed understanding_agent)")
     env_id = find_existing()
     if env_id:
         summary(f"\n{NAME} already exists id=`{env_id}` - resuming, no duplicate create.")

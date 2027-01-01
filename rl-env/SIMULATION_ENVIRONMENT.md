@@ -44,4 +44,4 @@ It answers user messages over HTTP: `POST /chat` with JSON
 - Design as specified here: approved, proceed.
 - Scenario count 45, tiers easy/medium/hard, reward as above: approved.
 - Connector: auto-detect HTTP chat app. Artifacts: default.
-- Name: `launchgate-rl-env-v3`.
+- Name: `launchgate-rl-env-v4`.
