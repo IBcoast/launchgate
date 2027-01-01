@@ -1,5 +1,11 @@
 # LaunchGate 🚀
 
+[![LaunchGate CI gate](https://github.com/IBcoast/launchgate/actions/workflows/launchgate.yml/badge.svg)](https://github.com/IBcoast/launchgate/actions/workflows/launchgate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+![LaunchGate dashboard — guarded agent PASS across 5/5 runs, vulnerable FAIL, RL environment check](docs/screenshot.png)
+*Dashboard illustration rendered from the live UI's content and styling (guarded Support agent, full gate, 5 runs).*
+
 **CI/CD for AI agents.** Point LaunchGate at an agent before launch: it simulates tricky users, evaluates hallucination and policy breaks, and returns a **PASS / FAIL deploy gate** with a graded reliability report card — then shows the fix-and-rerun loop turning FAIL into PASS. The decision rests on **repeated runs** (default 5) and PASS requires **every run to pass**: one clean run is not a deploy gate. It also runs as a real CI gate: exit code 1 blocks the deploy.
 
 **Live demo:** https://launchgate-j6lo.onrender.com (free tier — first load after idle can take ~50s)
@@ -51,7 +57,7 @@ npm run gate -- --agent booking --variant guarded --mode quick --runs 1 --json  
 
 ## Future AGI integration (honest status)
 - **Integrated:** `@traceai/fi-core` (traceAI) is a real dependency. When `FI_API_KEY` + `FI_SECRET_KEY` are set, `src/futureagi.js` registers traceAI as an **OBSERVE** project (so traces land in Observe → Tracing, not Experiments) and wraps every gate run in a span (`launchgate.gate_run`, `fi.span.kind=EVALUATOR`) with verdict/score attributes, force-flushing after each run; flush success/error is reported in `/api/status`.
-- **Eval adapter:** `src/futureagi-evals.js` builds faithfulness / policy-adherence / escalation-quality eval payloads from every gate run. Without keys it reports `pending-keys` and submits nothing — LaunchGate never fakes traces or eval scores.
+- **Eval adapter:** `src/futureagi-evals.js` builds faithfulness / policy-adherence / escalation-quality eval payloads from every gate run. With keys configured `/api/status` reports `verified-live` (eval verified 2026-12-27, below); without keys it reports `pending-keys` and submits nothing — LaunchGate never fakes traces or eval scores.
 - **Keys live (2026-12-27):** workspace approved, keys set in Render env only (never committed), `/api/status` reports tracing configured, and `launchgate.gate_run` traces are verified visible in Observe → Tracing. Each span carries eval-ready `input.value` (policy + numbered tricky-user turns), `output.value` (only the agent's sampled responses, paired by number with the turns) and policy context (`launchgate.context` / `metadata`), tagged `launchgate.trace_version=2`, so Future AGI evals such as detect_hallucination judge the agent's own words against the policy. LaunchGate's verdict/score metrics stay in span attributes/metadata only \u2014 putting them in `output.value` made the hallucination judge flag them as fabricated external metrics. **Eval verified live (2026-12-27):** Future AGI `detect_hallucination` task `launchgate-detect-hallucination-v2` completed 6/6 runs, 0 errors on v2 traces — guarded agents 3/3 PASS, vulnerable agents 3/3 flagged. Future AGI's judge confirms the gate verdict.
 
 ### Future AGI activation checklist (completed 2026-12-27)

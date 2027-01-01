@@ -14,5 +14,6 @@
   },
   "dependencies": {
     "@traceai/fi-core": "^1.4.2"
-  }
+  },
+  "license": "MIT"
 }
